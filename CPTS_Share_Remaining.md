@@ -1,6 +1,6 @@
 # CPTS Remaining Questions — live-verified open only
 
-> haseeb account. 59 open questions across 3 In-Progress modules. Attacking Common Applications is now 100%% complete (done by friend, verified live 2026-12-07). Everything else in path 16 is 100%% complete. Source: live-resynced tracker JSONL. Remaining opens are per-variant flags needing a spawned target + hands-on exploitation.
+> haseeb account. 58 open questions across 2 In-Progress modules. Attacking Common Applications and Linux Privilege Escalation are now 100%% complete (verified live 2026-12-07). Everything else in path 16 is 100%% complete. Source: live-resynced tracker JSONL. Remaining opens are per-variant flags needing a spawned target + hands-on exploitation.
 
 ## Windows Privilege Escalation (36.36%) — 35 open
 
@@ -269,10 +269,3 @@ https://academy.hackthebox.com/module/163/section/1551
 Partial from writeup: 206c0...
 ⚠ per-variant
   - approach: access MGMT01; read user flag; privesc to root -> root flag.
-
-## Linux Privilege Escalation (89.29%) — 1 open
-
-### 18 — Logrotate
-https://academy.hackthebox.com/module/51/section/1589
-- Q1: Logrotate privesc; flag
-  - approach: writable log + root logrotate -> logrotten exploit to write root-owned payload; flag.
