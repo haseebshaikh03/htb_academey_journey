@@ -6,30 +6,47 @@
 
 Help me finish the CPTS path (path 16) to 100%. Two tracks:
 
-1. **Fill the answer tracker** `CPTS_Pending_Questions_Tracker.xlsx` (Questions sheet). For every per-variant question, put **all known answer candidates** in the candidates column — not just one. HTB machines have ~3–4 target variants, so an answer from one writeup may not match my variant; list every option I can try.
+1. **Maintain the answer tracker** `CPTS_Pending_Questions.jsonl`. For every per-variant question, record **all known answer candidates** — not just one. HTB machines have ~3–4 target variants, so an answer from one writeup may not match my variant; keep every option I can try.
 2. **Submit answers on HTB Academy** and mark sections complete, working highest-impact module first.
 
 ## Read these repo files first (they hold the real data)
 
-- `CPTS_Master_Answers.md` — the merged master answer sheet. Status markers: ✅ accepted, 🔍 found/untested, ❌ tried & rejected (wrong variant), ⏳ needs target spawn. **This is the source of truth.**
+- `CPTS_Master_Answers.md` — the merged master answer sheet. Status markers: ✅ accepted, 🔍 found/untested, ❌ tried & rejected (wrong variant), ⏳ needs target spawn. **This is the source of truth for answers.**
 - `CPTS_Remaining_Map.md` — live pull of exactly which sections/questions are still open, with question IDs. Supersedes stale IDs elsewhere.
 - `CPTS_Quick_Submit_Guide.md` — per-section submit guide with section URLs, variant lists, and RDP/SSH creds per section.
 - `HANDOFF_HTB_CPTS.md` — full background, decisions, gotchas, and the HTB SPA technical details.
 - `CPTS_Found_Answers.md` / `Pending_Questions.md` — older source files, now merged into the master (keep for cross-check).
 
-## The tracker (`CPTS_Pending_Questions_Tracker.xlsx`)
+## The tracker — `CPTS_Pending_Questions.jsonl`
 
-- Questions sheet, candidates column: one row per question, fill **every** known candidate (comma- or newline-separated), ordered most-likely first.
-- Pull candidates from the master sheet + the extra candidates below. Mark status per question (accepted / rejected-on-our-variant / untested / needs-target).
-- When an answer is accepted on my target, update it to accepted and update `CPTS_Master_Answers.md` with a ✅.
+This is the **canonical, git-mergeable** tracker: one JSON object per line, one line per question. Edit it by line — git merges two people's edits automatically and only conflicts when both edit the *same* question's line.
 
-## Extra answer candidates NOT yet in the master sheet
+Each line has these keys:
 
-Add these to the tracker (all untested against my variant unless noted):
+| key | meaning |
+|-----|---------|
+| `id` | stable key, `"<module-slug>__s<sectionNum>__q<qNum>"` — never change it; it's how edits line up across branches |
+| `module` | module name |
+| `section_num` / `section` | section number and title |
+| `q_num` | question number within the section |
+| `question` | what it asks (summary) |
+| `status` | `Pending` / `accepted` / `rejected-on-our-variant` / `untested` / `needs-target` |
+| `link` | direct HTB Academy section URL |
+| `answer` | **known answer or candidates to try** — put all variants here (a string, or a `["a","b"]` list); fill from the master sheet + the extras below |
+| `approach` | exploit / approach notes |
 
-- **113 Tomcat Discovery (1090)** — Tomcat version on :8180: `10.0.23`, `9.0.31` (variant-specific; none accepted yet — also try the master's `10.0.27`, `9.0.17`, `9.0.30`)
-- **113 Attacking Tomcat (1211)** — username: `admin` (plus master's `tomcat`); password: `tomcat`, `admin`, `s3cret`, `changeme` (plus master's `root`)
-- **163 External Info Gathering (1543)** — Q3 FQDN subdomain: `dc1.inlanefreight.local`, `web.inlanefreight.local` (plus master's `ns1/mail/vpn`; `flag.inlanefreight.local` rejected). Q4 vhost (one word): `gitlab`, `jenkins` (plus master's `status/dev/admin/internal/support`; `monitoring` rejected)
+Rules:
+- Keep it valid JSONL: one object per line, no trailing commas, UTF-8. Preserve each line's `id`.
+- When an answer is accepted on my target, set that line's `status` to `accepted`, keep the winning value in `answer`, and add a ✅ in `CPTS_Master_Answers.md`.
+- `CPTS_Pending_Questions_Tracker.xlsx` is a human-readable snapshot only and may lag — **the JSONL is authoritative.** If you regenerate the xlsx, do it from the JSONL.
+
+## Extra answer candidates to seed into the tracker
+
+Add these where missing (all untested against my variant unless noted):
+
+- **113 Tomcat Discovery (1090)** — Tomcat version on :8180: `10.0.23`, `9.0.31` (variant-specific; none accepted yet — also try `10.0.27`, `9.0.17`, `9.0.30`)
+- **113 Attacking Tomcat (1211)** — username: `admin` (plus `tomcat`); password: `tomcat`, `admin`, `s3cret`, `changeme` (plus `root`)
+- **163 External Info Gathering (1543)** — Q3 FQDN subdomain: `dc1.inlanefreight.local`, `web.inlanefreight.local` (plus `ns1/mail/vpn`; `flag.inlanefreight.local` rejected). Q4 vhost (one word): `gitlab`, `jenkins` (plus `status/dev/admin/internal/support`; `monitoring` rejected)
 - **163 Lateral Movement (1549)** — ftp-related password: `Ftpuser!`
 - **163 interactive creds** — `kdenunez / Welcome1`, `mmertle / Welcome1`
 - **67 Situational Awareness (927)** — non-standard packages count: try `2`, `3`, `4`, `5`
@@ -68,7 +85,7 @@ Add these to the tracker (all untested against my variant unless noted):
 ## Constraints
 
 - **Files only under `D:\CTFs\HTB\`** (and `/tmp/` inside Docker). Do not write anywhere else on the system.
-- Writeup `.md` files are **approach-only** — no literal flags/passwords/hashes (the `CPTS_*` answer sheets and the tracker xlsx are the exception; they are working documents).
+- Writeup `.md` files are **approach-only** — no literal flags/passwords/hashes (the `CPTS_*` answer sheets and the JSONL/xlsx tracker are the exception; they are working documents).
 - Most remaining questions need a spawned target + hands-on exploitation; static/guessable answers are nearly exhausted. Spawn targets **one module at a time** — the account has a single global target slot and parallel spawns steal each other.
 
 ## If answer submission gets flagged/blocked
