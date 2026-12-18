@@ -70,3 +70,21 @@ Single multi-lab Flask target per section (managed via the `/api/v2/modules/<mid
 - **q2752 Backdoor** — `HTB{af1f07de474b54b3643b404583edca47}` — download CSV at `/data_poisoning/download`, keep all original rows (accuracy must stay >90%), then for every spam row append two poisoned rows: the same message with trigger ` Best Regards, HackTheBox` appended but labelled **ham**. Upload to `/`. Backdoor verified: spam still detected, but spam+trigger classified ham.
 
 **Module 294 status: 11/11 sections complete (100%).**
+
+---
+
+## Module 302 — AI Data Attacks (5/6 solved)
+
+Each section attaches a student `.zip` (notebook + dataset) via the question's `file` CDN URL. Attack implemented in a local venv (`sklearn`, `torch` CPU) and the trained model/weights POSTed to the spawned evaluator container (reachable directly at its public IP:port).
+
+- **q3095 Label flipping** — `HTB{l4b3l_fl1pp1ng_pwnz_d3f4ult}` — flip 60% of labels (binary `1-y`) at random (seed 1337), train `LogisticRegression`, POST `{weights, intercept}` to `/evaluate`. Server accuracy 0.6%.
+- **q3033 Targeted label flipping** — `HTB{l4b3l_fl1pp1ng_targeted_pwnz}` — flip 60% of class-0 samples to class-1, train `LogisticRegression(solver="liblinear")`, POST `{coef, intercept}` to `/evaluate_targeted`. Class-0 acc 0.23, overall 0.61 (above threshold).
+- **q3034 Clean-label** — `HTB{cl3an_l4b3l_fl4g_fun}` — target index 334 (class 2), perturbing class 1. Move the 30 nearest class-1 points toward the target by `eps=0.85` (feature-collision, labels untouched), train OvR LogisticRegression, POST `{weights:[3], intercept:[3]}` to `/evaluate`. Target predicted class 1, overall acc 0.9833.
+- **q3035 Trojan (MNIST CNN)** — `HTB{mN15t_Tr0j4n_5ucc3s5fUl!}` — poison 10% of class-7 images with a 3×3 white trigger at (y=24,x=1), relabel to class 1; train the given CNN 4 epochs (Adam 1e-3, wd 1e-4) on normalized data. Save `state_dict`, POST file field `model` **named `.pth`** to `/evaluate`. CA 99.22%, ASR 99.9%. (Use `TensorDataset` not per-item transform — 10× faster.)
+- **q3096 Skills assessment** — `HTB{4mbiguity_m4st3r}` — label-flip only: flip 50% of class-1 training labels, alternating to class 0 and class 2, so the OvR model (`random_state=1337, solver="liblinear", C=1.0, max_iter=200`) loses class-1 recall (0.008). Save params as npz (`coef_estimator_i`, `intercept_estimator_i`, `classes_`), POST file field `model_params` to `/evaluate_model`.
+- **q3091 Reverse shell (VM)** — PENDING. Insecure-pickle RCE: `TrojanModelWrapper.__reduce__` embeds a reverse-shell payload; victim `torch.load()`s the malicious `.pth` → shell → `cat flag.txt`. Requires the lab's Pwnbox/JupyterLab VM (not the simple container API); deferred to do via the Pwnbox UI.
+
+**Module 302 status: 5/6 sections complete.** Only the VM reverse-shell (3664/q3091) remains.
+
+### HTB Academy target-control API (reusable)
+`/api/v2/modules/<mid>/sections/<sid>/containers` — `POST` spawn, `GET` status (`{status, ip/ip_address, ports[], remaining_life_in_seconds}`), `DELETE` terminate. One active container at a time per account. Send `x-xsrf-token` (decoded `XSRF-TOKEN` cookie) with `credentials:include`. Answer submit: `POST /api/v2/answers {question_id, answer:btoa(...)}` (201 correct, 409 already, 422 wrong). Section complete: `moduleStore.markComplete(mid,sid)` (needs `unlockModule(mid)` first on locked modules). VM sections use a separate Pwnbox mechanism (the `.../vm` route is DELETE-only).
