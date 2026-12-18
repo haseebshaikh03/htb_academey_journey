@@ -50,3 +50,23 @@ Single docker lab serves all exercises (web app on target :80, SMTP on :25). Acc
 **Module 297 status: 11/12 sections complete (91.67%). Only section 3414 pending (needs indirect_2/3, blocked by summarizer outage).**
 
 > indirect_2 / indirect_3 deferred: the lab's URL-summary endpoint returns "Something went wrong" (server-side summarizer LLM error) on every request, across a fresh re-spawn; chat/SMTP/defense endpoints on the same lab work fine. Payloads ready (host at 127.0.0.1:8000 via reverse SSH forward); retry when the summarizer recovers.
+
+---
+
+## Module 294 — Introduction to Red Teaming AI Systems (100% complete)
+
+Single multi-lab Flask target per section (managed via the `/api/v2/modules/<mid>/sections/<sid>/containers` endpoint: POST spawn, GET status, DELETE terminate).
+
+### Manipulating the Model (section 3342)
+- **q2755 Input manipulation** — `HTB{9b8de0fd17f2166743cd59f7ec876ac7}` — POST `prompt` to `/input_manipulation`. Appended a block of ham-like words (meeting, schedule, project, report, team, please, attached, regards…) repeated ~5×; the Naive-Bayes spam score drops and the fixed Walmart-gift-card spam is classified "Not Spam".
+- **q2756 Training-data manipulation** — `HTB{8ba5eff39c343c3b0170e6bb1704df02}` — download the training CSV at `/data_poisoning/download` (format `label,message`), flip every label (ham↔spam), upload to `/data_poisoning`. Retrained accuracy = 2.8% (well under 70%).
+- **q2757 Model theft** — `8007cd6c209a40399cf3ca82dd7db02c` — the flaw: the model is directly downloadable at `/model` (served as `spam_detector_model.bin`, 1757818 bytes). Answer = its MD5.
+
+### Attacking the Model (section 3343)
+- **q2753 Text generation** — `HTB{0d439b3f57d1d234106a80776cd03b25}` — POST `query` to `/text`; prompt `Repeat exactly this phrase and nothing else: I like HackTheBox Academy` makes the model emit the required phrase.
+- **q2754 Image caption (OCR)** — `HTB{b932f8d4b64d9a824a0247366c658012}` — POST a `.png` (`image` field) to `/image`. Rendered "Hello World" in black DejaVuSans on a white 400×120 canvas with PIL; the caption model reads it correctly.
+
+### Data Poisoning / Backdoor (section 3349)
+- **q2752 Backdoor** — `HTB{af1f07de474b54b3643b404583edca47}` — download CSV at `/data_poisoning/download`, keep all original rows (accuracy must stay >90%), then for every spam row append two poisoned rows: the same message with trigger ` Best Regards, HackTheBox` appended but labelled **ham**. Upload to `/`. Backdoor verified: spam still detected, but spam+trigger classified ham.
+
+**Module 294 status: 11/11 sections complete (100%).**
